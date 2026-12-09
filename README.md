@@ -22,6 +22,10 @@ All commands run from the project root:
 
 Run `npm test`, `npm run check` and `npm run build` after every content or code change. All three must pass before committing.
 
+## Hosting and deployment
+
+Every push to `main` builds the site and deploys it twice: to GitHub Pages (`.github/workflows/deploy-pages.yaml`) and to a private S3 bucket behind CloudFront in the Fluvio AWS account (`.github/workflows/deploy-s3.yaml`). The site is moving to AWS; GitHub Pages keeps serving `fluvio.com.au` until DNS is switched. See [`aws/setup.md`](aws/setup.md) for the setup, deploys, rollback and the remaining switch-over steps.
+
 ## Where content lives
 
 All Fluvio content is localized JSON in `src/data/fluvio/content/`, one file per record with `en`, `pijin`, `es`, `fr` and `de` sections side by side:

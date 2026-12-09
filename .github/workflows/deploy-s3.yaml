@@ -1,0 +1,90 @@
+name: Deploy to AWS S3
+
+# Builds the site and publishes it to the private S3 bucket behind CloudFront
+# (account 018478818250, ap-southeast-2). Runs alongside the GitHub Pages
+# deploy until DNS moves to CloudFront. Setup and runbook: aws/setup.md.
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+# Never cancel a deploy halfway through an upload; queue the next one instead.
+concurrency:
+  group: deploy-s3
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: ap-southeast-2
+  AWS_ROLE_ARN: arn:aws:iam::018478818250:role/fluvio-website-github-deploy
+  S3_BUCKET: fluvio-website
+  CLOUDFRONT_DISTRIBUTION_ID: E13HCN07R9BY2Q
+
+jobs:
+  deploy:
+    name: Build and deploy
+    runs-on: ubuntu-latest
+    environment:
+      name: aws-production
+      url: https://d26z7fpfna35jq.cloudfront.net
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build site
+        run: npm run build
+        env:
+          PUBLIC_RECAPTCHA_SITE_KEY: ${{ vars.PUBLIC_RECAPTCHA_SITE_KEY }}
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          role-session-name: fluvio-website-${{ github.run_id }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      # Hashed build assets never change under the same name, so browsers and
+      # CloudFront may keep them for a year. Upload them first so new pages
+      # never reference an asset that is not there yet.
+      - name: Upload hashed assets
+        run: >
+          aws s3 sync dist/_astro "s3://$S3_BUCKET/_astro"
+          --cache-control "public, max-age=31536000, immutable"
+          --no-progress
+
+      # Pages and other files keep their names between deploys. Browsers
+      # recheck after 5 minutes; CloudFront keeps them for a day but is
+      # cleared by the invalidation below on every deploy.
+      - name: Upload pages and files
+        run: >
+          aws s3 sync dist "s3://$S3_BUCKET"
+          --exclude "_astro/*"
+          --exclude "_headers"
+          --cache-control "public, max-age=300, s-maxage=86400"
+          --delete
+          --no-progress
+
+      - name: Remove outdated assets
+        run: aws s3 sync dist/_astro "s3://$S3_BUCKET/_astro" --delete --no-progress
+
+      - name: Clear CloudFront cache
+        run: >
+          aws cloudfront create-invalidation
+          --distribution-id "$CLOUDFRONT_DISTRIBUTION_ID"
+          --paths "/*"
+          --query "Invalidation.Id"
+          --output text
