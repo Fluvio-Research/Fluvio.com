@@ -9,7 +9,8 @@
 //    Paths whose last segment has a dot (/_astro/x.css, /robots.txt) are left
 //    alone.
 //
-// Edit here, then republish with the commands in aws/setup.md.
+// Edit here, then republish with aws cloudfront update-function and
+// publish-function (test first with test-function).
 
 // CloudFront calls `handler` by name; the runtime does not support exports.
 // eslint-disable-next-line @typescript-eslint/no-unused-vars

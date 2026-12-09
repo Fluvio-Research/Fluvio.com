@@ -2,7 +2,7 @@ name: Deploy to AWS S3
 
 # Builds the site and publishes it to the private S3 bucket behind CloudFront
 # (account 018478818250, ap-southeast-2). Runs alongside the GitHub Pages
-# deploy until DNS moves to CloudFront. Setup and runbook: aws/setup.md.
+# deploy until DNS moves to CloudFront. The runbook is kept outside this repository.
 
 on:
   push:

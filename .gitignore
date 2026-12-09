@@ -27,3 +27,6 @@ pnpm-workspace.yaml
 
 .astro
 __pycache__/
+
+# AWS hosting runbook, kept locally only (not published)
+aws/setup.md

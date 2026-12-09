@@ -24,7 +24,7 @@ Run `npm test`, `npm run check` and `npm run build` after every content or code 
 
 ## Hosting and deployment
 
-Every push to `main` builds the site and deploys it twice: to GitHub Pages (`.github/workflows/deploy-pages.yaml`) and to a private S3 bucket behind CloudFront in the Fluvio AWS account (`.github/workflows/deploy-s3.yaml`). The site is moving to AWS; GitHub Pages keeps serving `fluvio.com.au` until DNS is switched. See [`aws/setup.md`](aws/setup.md) for the setup, deploys, rollback and the remaining switch-over steps.
+Every push to `main` builds the site and deploys it twice: to GitHub Pages (`.github/workflows/deploy-pages.yaml`) and to a private S3 bucket behind CloudFront in the Fluvio AWS account (`.github/workflows/deploy-s3.yaml`). The site is moving to AWS; GitHub Pages keeps serving `fluvio.com.au` until DNS is switched. The CloudFront function and the bucket and deploy role policies live in `aws/`; the hosting runbook is kept outside this public repository.
 
 ## Where content lives
 
