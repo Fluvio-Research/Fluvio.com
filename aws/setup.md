@@ -10,10 +10,11 @@ This file is the runbook: what exists, how deploys work, what is left to do and 
 | ------------------------------------------------------------------ | ------------------------------------ |
 | S3 bucket, CloudFront distribution, URL function, security headers | Done                                 |
 | GitHub Actions deploy role and `aws-production` environment        | Done                                 |
-| Deploy workflow `.github/workflows/deploy-s3.yaml`                 | Done                                 |
+| Deploy workflow `.github/workflows/deploy-s3.yaml`                 | Done, first deploy 2026-12-10        |
 | SSL certificate requested                                          | Done, waiting for DNS validation     |
 | Certificate validation records added in GoDaddy                    | **To do (GoDaddy account holder)**   |
-| Test the site on the CloudFront address                            | **To do**                            |
+| Automated comparison with GitHub Pages (pages, locales, 404s)      | Done 2026-12-10, identical           |
+| Visual check in a browser on the CloudFront address                | **To do**                            |
 | Choose DNS option A (Route 53) or B (stay on GoDaddy)              | **To do (decision)**                 |
 | Attach certificate and domain names to CloudFront                  | **To do (after certificate issues)** |
 | DNS switch                                                         | **To do (GoDaddy account holder)**   |
@@ -47,7 +48,7 @@ Everything that stores data is in Sydney (`ap-southeast-2`). The one exception i
 - **CloudFront** serves the site over HTTPS (HTTP redirects to HTTPS, HTTP/2 and HTTP/3, compression, all edge locations so Australia and the Pacific are served locally). Missing pages return `/404.html` with status 404.
 - **`fluvio-website-router`** runs on every request. It redirects `www.fluvio.com.au` to `https://fluvio.com.au`, and maps page URLs to Astro's files (`/about` and `/about/` both serve `/about/index.html`). GitHub Pages did both automatically; S3 does not.
 - **Security headers**: `Strict-Transport-Security` (1 year, this host only), `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin`. There is no Content-Security-Policy on purpose (see `AGENTS.md`).
-- **Deploy access** uses GitHub's OIDC login, so no AWS keys are stored in GitHub. The role trusts only the `aws-production` environment of `Fluvio-Research/Fluvio.com` (`aws/github-deploy-trust-policy.json`), and can only write to this bucket and clear this distribution's cache (`aws/github-deploy-permissions.json`).
+- **Deploy access** uses GitHub's OIDC login, so no AWS keys are stored in GitHub. The role trusts only the `aws-production` environment of `Fluvio-Research/Fluvio.com` (`aws/github-deploy-trust-policy.json`), and can only write to this bucket and clear this distribution's cache (`aws/github-deploy-permissions.json`). The repository uses GitHub's immutable OIDC subject, so the trusted subject is `repo:Fluvio-Research@175346019/Fluvio.com@1351432141:environment:aws-production` (organisation and repository IDs included). A renamed or recreated repository with the same name cannot use the role. Check the format with `gh api repos/Fluvio-Research/Fluvio.com/actions/oidc/customization/sub` before changing the trust policy.
 
 ## Deploying updates
 
