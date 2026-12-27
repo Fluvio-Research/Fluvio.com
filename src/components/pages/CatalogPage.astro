@@ -6,6 +6,7 @@ import OverviewHero from '~/components/fluvio/OverviewHero.astro';
 import SectionFrame from '~/components/fluvio/SectionFrame.astro';
 import LargeImage from '~/components/fluvio/LargeImage.astro';
 import ArrowLink from '~/components/fluvio/ArrowLink.astro';
+import FluxExplorer from '~/components/fluvio/FluxExplorer.astro';
 import FluxMedia from '~/components/fluvio/FluxMedia.astro';
 import ProductAnalysisVideo from '~/components/fluvio/ProductAnalysisVideo.astro';
 import PlatformFeature from '~/components/fluvio/PlatformFeature.astro';
@@ -137,6 +138,7 @@ const systemPlatforms = [
               </div>
             </div>
           </article>
+          {products && item.slug === 'fs-flux' && <FluxExplorer locale={locale} name={item.name} />}
           {products && item.slug === 'fs-flux' && <FluxMedia locale={locale} />}
         </SectionFrame>
       ))

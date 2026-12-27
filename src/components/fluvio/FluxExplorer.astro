@@ -1,0 +1,24 @@
+---
+import type { Locale } from '~/i18n';
+import { getAsset } from '~/utils/permalinks';
+export interface Props {
+  locale: Locale;
+  name: string;
+}
+const { locale, name } = Astro.props;
+// Self-contained page in public/embed/fs-flux/. It also opens on its own at /embed/fs-flux.
+const src = `${getAsset('/embed/fs-flux/index.html')}?lang=${locale}&title=0`;
+---
+
+<iframe class="flux-explorer" src={src} title={name} loading="lazy"></iframe>
+<style>
+  .flux-explorer {
+    display: block;
+    width: 100%;
+    height: clamp(560px, 56vw, 720px);
+    margin-top: 3rem;
+    border: 0;
+    border-radius: 20px;
+    background: rgb(var(--fluvio-wash));
+  }
+</style>
