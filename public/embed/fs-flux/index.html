@@ -4935,7 +4935,7 @@ const lid = mover('box', 0, (m, x) => {
   mesh(slab(.68, .64, .062, .06, null, .016), white, 0, 0, 0, g);
   for (const s of [-1, 1]) mesh(new T.CylinderGeometry(.012, .012, .03, 14).rotateZ(Math.PI / 2), dark, s * .335, .012, -.30, g);
   const t = new T.Texture(); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8;
-  const img = new Image(); img.onload = () => { t.image = img; t.needsUpdate = true; dirty = true; }; img.src = STICKER;
+  const img = new Image(); img.onload = () => { t.image = img; t.needsUpdate = true; redraw(); }; img.src = STICKER;
   const s = mesh(new T.PlaneGeometry(.33, .376).rotateX(-Math.PI / 2), mat('box', { map: t, transparent: true, roughness: .4, depthWrite: false }), 0, .0632, 0, g);
   s.castShadow = false; s.renderOrder = 1;
 }
@@ -5188,6 +5188,7 @@ function resize() {
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(W, H, false);
   words(); layoutInsets();
   PARTS.forEach(p => { p.y = null; p.h = p.el.offsetHeight; });
+  redraw();
 }
 new ResizeObserver(resize).observe(stage);
 
@@ -5342,12 +5343,14 @@ function labels(dt) {
 }
 
 /* ------------------------------------------------------------------ */
-/* 7. Run. Starts in pieces and assembles itself once, then waits.     */
+/* 7. Run. On its own page it starts in pieces and assembles once.     */
+/*    Embedded in another page it simply starts closed.               */
 /* ------------------------------------------------------------------ */
 let last = 0, visible = true, raf = 0;
+if (window !== window.top) { introDone = true; for (const m of movers) m.x = m.goal = 0; }
 function loop(now) {
   raf = 0;
-  const dt = Math.min((now - last) / 1000 || 0, .05); last = now;
+  const dt = clamp((now - last) / 1000 || 0, 0, .25); last = now;
   if (!introDone && clock > (calm.matches ? 0 : .75)) { introDone = true; sinceFlip = 0; }
   const n = Math.max(1, Math.ceil(dt / .017));
   for (let i = 1; i < n; i++) substep(dt / n);
@@ -5364,9 +5367,16 @@ function substep(dt) {
     if (m.x < 0) { if (m === lid && m.v < -.35) { ripple(.026); bobV -= .3; } m.x = 0; m.v *= -.16; }
   }
 }
+function wake() { if (!raf) last = performance.now(); queue(); }
+/* redraw once when something changes while paused */
+function redraw() { if (!raf && stage.classList.contains('ready')) frame(0); }
 function queue() { if (!raf && visible && !document.hidden) raf = requestAnimationFrame(loop); }
-new IntersectionObserver(([en]) => { visible = en.isIntersecting; last = performance.now(); queue(); }).observe(stage);
-document.addEventListener('visibilitychange', () => { last = performance.now(); queue(); });
+/* pause while off screen. A report can hold several entries, so only the newest one counts. */
+new IntersectionObserver(list => { visible = list[list.length - 1].isIntersecting; wake(); }).observe(stage);
+/* anyone touching the chamber can see it, whatever the browser last reported */
+for (const type of ['pointerenter', 'pointermove', 'pointerdown', 'focusin', 'click'])
+  stage.addEventListener(type, () => { visible = true; wake(); }, { capture: true, passive: true });
+document.addEventListener('visibilitychange', wake);
 document.fonts?.ready.then(resize);
 resize(); frame(0); stage.classList.add('ready'); queue();
 })();
